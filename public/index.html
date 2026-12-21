@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parehas Tayo</title>
+<meta name="theme-color" content="#a3122a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 182'%3E%3Cpath fill='%23ffd23f' d='M100 0 123 66 194 67 138 110 158 178 100 138 42 178 62 110 6 67 77 66Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#a3122a;--deep:#7a0a1d;--gold:#ffd23f;--brown:#3f1d00;--aqua:#9af0e2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}
+h1,h2{font-weight:800;line-height:1.08;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,9vw,48px)}h2{font-size:22px}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:14px;min-height:48px;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+main{max-width:560px;min-height:100%;margin:auto;padding:20px 16px 28px;display:flex;flex-direction:column;gap:16px}
+main.tv{max-width:1280px;padding:28px 36px}
+.go{background:var(--gold);color:var(--brown);font-size:21px;min-height:62px;padding:8px 28px;box-shadow:0 5px 0 #c27a0c}
+.alt{background:none;border:2px solid #ffffff80;padding:6px 16px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-weight:700}
+input,textarea,select{width:100%;background:var(--deep);border:2px solid #ffffff80;border-radius:12px;padding:10px 14px;min-height:54px;font-size:18px}
+#code{text-transform:uppercase;letter-spacing:.2em;font-weight:800;font-size:26px}
+.err{font-weight:700;color:var(--gold);min-height:1.4em}
+.bar{height:18px;border-radius:9px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#opts button{min-height:92px;font-size:23px;line-height:1.1;color:#2a0610;padding:8px;overflow-wrap:anywhere}
+#opts .sel{outline:6px solid #fff;outline-offset:-2px;opacity:1}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chip{background:var(--deep);border-radius:14px;padding:8px 18px;font-weight:700;font-size:22px;display:flex;gap:12px;align-items:center}
+.chip.on{background:#fff;color:var(--deep)}
+.chip button{min-height:36px;background:none;font-size:15px;text-decoration:underline;padding:0 4px}
+.chip .nm{font-size:22px;text-decoration:none;min-height:44px;color:inherit}
+.lobby{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;align-items:start}
+.lobby>div{display:grid;gap:16px}
+#qr{background:#fff;border-radius:18px;padding:14px;width:min(100%,300px)}#qr svg{display:block;width:100%;height:auto}
+.room{font-size:clamp(64px,9vw,112px);font-weight:800;line-height:1;letter-spacing:.06em;color:var(--gold)}
+.tv .q{font-size:clamp(36px,6vw,84px)}
+.num{font-size:clamp(72px,12vw,160px);font-weight:800;line-height:1;color:var(--gold)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:10px}
+.ans{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:14px;padding:12px 18px;background:var(--deep);font-size:22px;overflow-wrap:anywhere}
+.ans b{font-size:clamp(24px,2.6vw,34px);line-height:1.1;text-align:right}
+.ans.win{background:#fff;color:var(--deep)}
+summary{font-weight:700;min-height:44px;cursor:pointer}
+.off{background:var(--gold);color:var(--brown);font-weight:700;text-align:center;padding:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<p class="off" id="off" role="status" hidden>Nawala ang signal. Kumokonekta ulit…</p>
+<main id="app"></main>
+<script src="/qrcode.js"></script>
+<script>
+{
+const app=document.getElementById("app"),$=id=>document.getElementById(id);
+const COL=["#ffd23f","#9af0e2","#ff9ec1","#ffb066","#c9e26b","#c6b8ff","#ffffff","#8fd0ff"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const store={get(k){try{return JSON.parse(localStorage.getItem("parehas:"+k))}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem("parehas:"+k):localStorage.setItem("parehas:"+k,JSON.stringify(v))}catch(e){}}};
+let who=null,S=null,skew=0,shown="",busy=false,pick=null,poll=0,seq=0,applied=0;
+
+async function api(body){
+  const r=await fetch("/api/game",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json().catch(()=>({error:"Nagka-problema sa server."}));
+  if(!r.ok)throw Object.assign(new Error(d.error||"May mali."),{status:r.status});
+  return d;
+}
+async function call(action,extra={}){
+  const n=++seq,mine=who,d=await api({...mine,...extra,action});
+  if(mine!==who||n<applied)return; // luma na ang sagot na ito
+  applied=n;S=d;skew=d.now-Date.now();$("off").hidden=true;draw();
+}
+async function tap(action,extra){
+  if(busy)return;busy=true;
+  try{await call(action,extra)}catch(e){fail(e)}finally{busy=false}
+}
+function fail(e){const x=$("err");if(x)x.textContent=e.status?e.message:"Walang signal. Subukan ulit."}
+async function loop(){
+  clearTimeout(poll);const mine=who;if(!mine)return;
+  try{
+    await call("state");
+    if(mine===who&&!mine.host&&S&&!S.me){store.set("player",null);leave("Naalis ka sa room. Sumali ulit.");return}
+  }catch(e){
+    if(mine!==who)return;
+    if(e.status===404){store.set(mine.host?"host":"player",null);leave(e.message);return}
+    $("off").hidden=false;
+  }
+  if(mine===who)poll=setTimeout(loop,S&&(S.phase==="vote"||S.phase==="read")?900:1500);
+}
+function enter(w){who=w;S=null;shown="";applied=seq;app.innerHTML='<div class="mid"><h1>Sandali lang…</h1></div>';loop()}
+function leave(msg){who=null;S=null;shown="";clearTimeout(poll);$("off").hidden=true;home(msg)}
+
+function home(msg){
+  const code=(new URLSearchParams(location.search).get("r")||"").replace(/[^a-z]/gi,"").slice(0,4).toUpperCase(),old=store.get("host");
+  app.className="";
+  app.innerHTML=`<div class="mid"><h1>Parehas Tayo</h1><p>Hulaan ang isasagot ng judge, gaya ni Mama. May pera pag pareho kayo ng sagot.</p>
+  <form id="f"><label>Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" required value="${esc(code)}"></label><label>Pangalan mo<input id="name" maxlength="14" autocomplete="off" required></label><button class="go">Sumali</button></form><p class="err" id="err" role="alert">${esc(msg||"")}</p></div>
+  <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button></div></div>`;
+  if(code)$("name").focus();
+  $("f").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
+    try{const p=await api({action:"join",code:$("code").value,name:$("name").value});store.set("player",p);enter(p)}catch(x){fail(x)}finally{busy=false}};
+  $("mk").onclick=async()=>{if(busy)return;busy=true;try{const h=await api({action:"create"});store.set("host",h);enter(h)}catch(x){fail(x)}finally{busy=false}};
+  if(old)$("back").onclick=()=>enter(old);
+}
+
+const nameOf=id=>(S.options.find(o=>o.id===id)||{name:"?"}).name;
+const jn=()=>(S.players.find(p=>p.id===S.judge)||{name:"Judge"}).name;
+const ranks=()=>{const r=S.players.filter(p=>p.id!==S.judge).map(p=>({id:p.id,name:p.name,total:(S.scores[p.id]||{}).total||0}));for(const id in S.scores)if(!r.some(x=>x.id===id))r.push({id,...S.scores[id]});return r.sort((a,b)=>b.total-a.total)};
+const left=()=>S.endsAt-(Date.now()+skew),wait=()=>S.startsAt-(Date.now()+skew);
+const podium=()=>{const r=ranks(),t=r.length?r[0].total:0,w=r.filter(x=>x.total===t);return{r,t,title:!t?"Walang nanalo!":w.length>1?"Tabla: "+w.map(x=>x.name).join(" at "):"Panalo si "+w[0].name+"!"}};
+const podiumList=x=>`<div class="list">${x.r.map(p=>`<div class="ans ${x.t&&p.total===x.t?"win":""}"><span>${esc(p.name)}</span><b>₱${p.total}</b></div>`).join("")}</div>`;
+
+function draw(){
+  const k=S.phase+S.round,fresh=k!==shown;shown=k;
+  who.host?host(fresh):player(fresh);tickNow();
+}
+
+/* ---------- TV / host ---------- */
+function host(fresh){
+  app.className="tv";
+  if(S.phase==="lobby"){
+    if(fresh){
+      const link=location.origin+"/?r="+S.code,q=qrcode(0,"M");q.addData(link);q.make();
+      app.innerHTML=`<h1>Parehas Tayo</h1><div class="lobby"><div><p style="font-size:22px">I-scan ang QR, o pumunta sa <b>${esc(location.host)}</b> at ilagay ang code:</p><p class="room">${S.code}</p><div id="qr">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div></div>
+      <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div><button class="go" id="st">Simulan</button><p class="err" id="err" role="alert"></p>
+      <div class="row"><label style="flex:1">Oras<select id="sec">${[5,10,15,20].map(x=>`<option value="${x}">${x} seconds</option>`).join("")}</select></label><label style="flex:1">Pera<select id="prz">${[5,10,20].map(x=>`<option value="${x}">₱${x}</option>`).join("")}</select></label></div>
+      <label>Iba pang pwedeng iboto, kahit hindi naglalaro<input id="ext" maxlength="70" placeholder="Papa, Lola"></label>
+      <details><summary>I-edit ang mga tanong</summary><label>Isang tanong bawat linya<textarea id="qs" rows="10"></textarea></label></details>
+      <button class="alt" id="bye">Bumalik sa simula</button></div></div>`;
+      $("sec").value=S.seconds;$("prz").value=S.prize;$("ext").value=S.extras.join(", ");$("qs").value=S.questions.join("\n");
+      const cfg=()=>({seconds:+$("sec").value,prize:+$("prz").value,extras:$("ext").value.split(","),questions:$("qs").value.split("\n")});
+      for(const id of["sec","prz","ext","qs"])$(id).onchange=()=>call("config",cfg()).catch(fail);
+      $("st").onclick=async()=>{if(busy)return;busy=true;$("err").textContent="";try{await call("config",cfg());await call("start")}catch(e){fail(e)}finally{busy=false}};
+      $("pl").onclick=e=>{const b=e.target.closest("[data-k],[data-j]");if(!b)return;b.dataset.k?tap("kick",{target:b.dataset.k}):tap("judge",{target:b.dataset.j})};
+      $("bye").onclick=()=>leave();
+    }
+    $("cnt").textContent=S.players.length?S.players.length+" ang sumali":"Naghihintay ng sasali…";
+    const h=S.players.map(p=>`<span class="chip ${p.id===S.judge?"on":""}"><button class="nm" data-j="${p.id}" aria-pressed="${p.id===S.judge}">${esc(p.name)}${p.id===S.judge?", judge":""}</button><button data-k="${p.id}" aria-label="Alisin si ${esc(p.name)}">Alis</button></span>`).join("");
+    if($("pl").dataset.h!==h){$("pl").innerHTML=h;$("pl").dataset.h=h}
+    $("st").disabled=S.players.length<2||!S.players.some(p=>p.id===S.judge);
+  }else if(S.phase==="read"){
+    if(!fresh)return;
+    app.innerHTML=`<p>Tanong ${S.index+1} sa ${S.total}, room ${S.code}</p><div class="mid"><h1 class="q">${esc(S.question)}</h1><p style="font-size:24px">Basahin nang malakas, tapos simulan ang timer.</p></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="gt">Simulan ang ${S.seconds} seconds</button></div>`;
+    const r=S.round;$("gt").onclick=()=>tap("go",{round:r});
+  }else if(S.phase==="vote"){
+    if(fresh)app.innerHTML=`<p>Tanong ${S.index+1} sa ${S.total}, room ${S.code}</p><div class="bar"><i id="b"></i></div><div class="mid"><h1 class="q">${esc(S.question)}</h1><p class="num" id="n" aria-live="off"></p><div class="chips" id="lk"></div></div>`;
+    $("lk").innerHTML=S.voters.map(id=>`<span class="chip ${S.locked.includes(id)?"on":""}">${esc(nameOf(id))}${id===S.judge?" (judge)":""}${S.locked.includes(id)?", naka-lock na":""}</span>`).join("");
+    if(S.locked.length===S.voters.length)shut();
+  }else if(S.phase==="result"){
+    if(!fresh)return;
+    const w=Object.keys(S.gains).length,ps=S.voters.filter(id=>id!==S.judge);
+    app.innerHTML=`<p style="font-size:24px">${esc(S.question)}</p><h1 style="font-size:clamp(38px,5vw,68px)">${S.answer?"Sagot ni "+esc(jn())+": "+esc(nameOf(S.answer)):"Walang sagot si "+esc(jn())}</h1><p style="font-size:24px;font-weight:700">${!S.answer?"Walang may pera ngayon. Pwedeng ulitin.":w===ps.length?"Tama lahat!":w?w+" ang nakatama":"Walang nakatama!"}</p><div class="list">${ps.map(id=>`<div class="ans ${S.gains[id]?"win":""}"><span>${esc(nameOf(id))}${S.gains[id]?" +₱"+S.gains[id]:""}</span><b>${S.votes[id]?esc(nameOf(S.votes[id])):"Walang sagot"}</b></div>`).join("")}</div><div class="mid"><h2>Score</h2><div class="chips">${ranks().map(p=>`<span class="chip">${esc(p.name)} ₱${p.total}</span>`).join("")}</div></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="nx">${S.index+1<S.total?"Sunod na tanong":"Tingnan ang panalo"}</button><button class="alt" id="re">Ulitin ito</button><button class="alt" id="fin">Tapusin ang laro</button></div>`;
+    const r=S.round;$("nx").onclick=()=>tap("next",{round:r});$("re").onclick=()=>tap("redo",{round:r});$("fin").onclick=()=>tap("end");
+  }else if(fresh){
+    const x=podium();
+    app.innerHTML=`<h1 style="font-size:clamp(44px,7vw,96px)">${esc(x.title)}</h1>${podiumList(x)}<div class="mid"><p style="font-size:22px">₱${x.r.reduce((t,p)=>t+p.total,0)} ang kabuuang ibibigay ng host.</p></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="ag">Bagong laro</button></div>`;
+    $("ag").onclick=()=>tap("lobby");
+  }
+}
+let shutting=false;
+async function shut(){if(shutting)return;shutting=true;try{await call("reveal")}catch(e){await new Promise(r=>setTimeout(r,600))}finally{shutting=false}}
+
+/* ---------- phone / player ---------- */
+let sending=Promise.resolve();
+function send(lock){
+  const round=S.round,v=pick;
+  sending=sending.then(()=>call("vote",{round,pick:v,lock})).catch(e=>{fail(e);if(lock&&S.round===round){const b=$("go");if(b)b.disabled=false}});
+}
+function player(fresh){
+  if(!S.me)return;
+  app.className="";
+  const playing=S.voters.includes(S.me.id);
+  if(S.phase==="lobby"){
+    if(fresh){app.innerHTML=`<div class="mid"><h1>Kasali ka na, ${esc(S.me.name)}!</h1><p style="font-size:20px">Tumingin sa TV. Dito lalabas ang mga pagpipilian pag nagsimula na.</p><h2 id="cnt"></h2><div class="chips" id="pl"></div></div>`}
+    $("cnt").textContent=S.players.length+" ang nasa room "+S.code;
+    $("pl").innerHTML=S.players.map(p=>`<span class="chip">${esc(p.name)}</span>`).join("");
+  }else if(S.phase==="read"){
+    if(fresh)app.innerHTML=`<div class="mid"><p style="font-size:20px">${S.me.id===S.judge?"Ikaw ang judge. Pakinggan ang tanong.":"Pakinggan ang tanong."}</p><h1 style="font-size:clamp(28px,8vw,40px)">${esc(S.question)}</h1><p style="font-size:20px">Magsisimula ang ${S.seconds} seconds pag handa na ang host.</p></div>`;
+  }else if(S.phase==="vote"&&!playing){
+    if(fresh)app.innerHTML=`<div class="mid"><h1>Sa susunod na tanong ka na kasali.</h1></div>`;
+  }else if(S.phase==="vote"){
+    if(fresh){
+      pick=S.me.vote?S.me.vote.pick:null;
+      app.innerHTML=`<div class="bar"><i id="b"></i></div><p id="n" style="font-weight:700"></p>${S.me.id===S.judge?`<p style="font-size:20px;font-weight:700;color:var(--gold)">Ikaw ang judge: ano ang totoong sagot mo?</p>`:""}<h1 style="font-size:clamp(28px,8vw,40px)">${esc(S.question)}</h1><div id="opts">${S.options.map((o,i)=>`<button data-v="${o.id}" style="background:${COL[i%8]}">${esc(o.name)}</button>`).join("")}</div><button class="go" id="go">I-lock ang sagot</button><p class="err" id="err" role="alert"></p>`;
+      $("opts").onclick=e=>{const b=e.target.closest("[data-v]");if(!b||b.disabled)return;pick=b.dataset.v;paint();send(false)};
+      $("go").onclick=()=>{$("go").disabled=true;send(true)};
+    }
+    paint();
+  }else if(S.phase==="result"){
+    if(!fresh)return;
+    const g=S.gains[S.me.id],v=S.votes[S.me.id];
+    const judge=S.me.id===S.judge,a=S.answer;
+    app.innerHTML=`<div class="mid"><h1 style="font-size:clamp(44px,14vw,72px)">${!playing?"Tingnan sa TV":judge?"Salamat, judge!":g?"+₱"+g:!a?"Walang sagot si "+esc(jn()):v?"Hindi pareho kay "+esc(jn()):"Naubusan ka ng oras"}</h1>${v?`<p style="font-size:21px">Sagot mo: <b>${esc(nameOf(v))}</b></p>`:""}${a&&!judge?`<p style="font-size:21px">Sagot ni ${esc(jn())}: <b>${esc(nameOf(a))}</b></p>`:""}${judge?"":`<p style="font-size:21px">Total mo: <b>₱${(S.scores[S.me.id]||{}).total||0}</b></p>`}</div>`;
+  }else if(fresh){const x=podium();app.innerHTML=`<h1>${esc(x.title)}</h1>${podiumList(x)}`}
+}
+function paint(){
+  const box=$("opts");if(!box)return;
+  const early=wait()>0,over=left()<=0,locked=!!(S.me.vote&&S.me.vote.lock);
+  for(const b of box.children){const s=b.dataset.v===pick;b.classList.toggle("sel",s);b.setAttribute("aria-pressed",s);b.disabled=early||over||locked}
+  const g=$("go"),t=locked?"Naka-lock na":"I-lock ang sagot";
+  if(g.textContent!==t)g.textContent=t;
+  if(early||over||locked||!pick)g.disabled=true;else if(g.dataset.p!==pick){g.disabled=false}
+  g.dataset.p=pick||"";
+}
+
+/* ---------- timer ---------- */
+function tickNow(){
+  if(!S||S.phase!=="vote"||!$("n")||!$("b"))return;
+  const w=wait(),l=Math.max(0,left()),total=S.seconds*1000;
+  $("b").style.width=Math.min(100,l/total*100)+"%";
+  $("n").textContent=w>0?"Ready…":l>0?(who.host?Math.ceil(l/1000):Math.ceil(l/1000)+" seconds"):"Tapos na ang oras!";
+  if(!who.host)paint();else if(left()<-900)shut();
+}
+setInterval(tickNow,100);
+addEventListener("visibilitychange",()=>{if(!document.hidden&&who)loop()});
+
+/* ---------- simula ---------- */
+{
+  const p=store.get("player"),r=(new URLSearchParams(location.search).get("r")||"").toUpperCase();
+  if(p&&p.code&&(!r||r===p.code))enter(p);else home();
+}
+}
+</script>
+</body>
+</html>
