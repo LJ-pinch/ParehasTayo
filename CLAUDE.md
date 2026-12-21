@@ -9,6 +9,7 @@ Mag-reply sa Taglish. Si Lara ang may-ari: host siya ng Christmas game ng pamily
 - Daloy ng bawat tanong: lalabas sa TV ang tanong → babasahin ng host nang malakas → pipindutin ng host ang "Simulan ang 5 seconds" → sasagot ang lahat, kasama ang judge.
 - Pag na-lock o naubos ang oras, wala nang palitan. Pag walang sagot ang judge, walang may pera, at pwedeng "Ulitin ito".
 - Laptop ang host screen, naka-AirPlay sa TV. Hindi lumalabas sa TV ang mga boto hangga't hindi tapos ang round.
+- Pwede ring "Ano" na tanong: sa question editor, ilagay ang choices pagkatapos ng `|` (hal. `Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan`). Kung walang `|`, mga pangalan ang choices.
 - Pinipili ang judge sa lobby: i-tap ang pangalan niya. Pwede ring dagdagan ng "extras", mga pangalang pwedeng iboto kahit hindi naglalaro.
 
 ## Paano ginawa

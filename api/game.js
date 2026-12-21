@@ -52,6 +52,19 @@ const secret = () => randomBytes(12).toString("hex");
 const text = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 
+// Isang linya bawat tanong. Para sa "Ano" na tanong, ilagay ang choices pagkatapos ng "|":
+//   Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan
+// Kung walang "|", ang mga pangalan (players at extras) ang pagpipilian.
+function parseQuestion(line) {
+  const [q, rest] = String(line).split("|", 2);
+  const choices = [];
+  for (const x of (rest || "").split(",")) {
+    const c = text(x, 30);
+    if (c && choices.length < 8 && !choices.some((y) => same(y, c))) choices.push(c);
+  }
+  return { text: text(q, 140), choices: choices.length >= 2 ? choices : null };
+}
+
 async function load(raw) {
   const code = text(raw, 4).toUpperCase();
   if (!/^[A-Z]{4}$/.test(code)) throw new Oops("4 letters ang room code.", 404);
@@ -91,7 +104,7 @@ function view(room, who = {}) {
     prize: m.prize,
     index: m.index,
     total: m.questions.length,
-    question: m.phase === "lobby" ? null : m.questions[m.index],
+    question: m.phase === "lobby" ? null : parseQuestion(m.questions[m.index]).text,
     options: m.options,
     voters: m.voters,
     judge: m.judge,
@@ -116,10 +129,13 @@ function startRound(room) {
   m.phase = "read";
   m.round += 1;
   m.voters = room.players.map((p) => p.id);
-  m.options = [
-    ...room.players.map((p) => ({ id: p.id, name: p.name })),
-    ...m.extras.map((name, i) => ({ id: `x${i}`, name })),
-  ];
+  const { choices } = parseQuestion(m.questions[m.index]);
+  m.options = choices
+    ? choices.map((name, i) => ({ id: `c${i}`, name }))
+    : [
+        ...room.players.map((p) => ({ id: p.id, name: p.name })),
+        ...m.extras.map((name, i) => ({ id: `x${i}`, name })),
+      ];
   m.startsAt = 0;
   m.endsAt = 0;
   m.result = {};
@@ -138,7 +154,7 @@ function reveal(room) {
   for (const id of m.voters) {
     if (id === m.judge || !m.answer || m.result[id] !== m.answer) continue;
     m.gains[id] = m.prize;
-    m.scores[id] = { name: room.meta.options.find((o) => o.id === id).name, total: (m.scores[id]?.total || 0) + m.gains[id] };
+    m.scores[id] = { name: room.players.find((p) => p.id === id)?.name || "?", total: (m.scores[id]?.total || 0) + m.gains[id] };
   }
   m.phase = "result";
 }
@@ -162,7 +178,7 @@ const hostActions = {
       }
     }
     if (Array.isArray(b.questions)) {
-      const q = b.questions.map((x) => text(x, 140)).filter(Boolean).slice(0, 40);
+      const q = b.questions.map((x) => text(x, 400)).filter((x) => parseQuestion(x).text).slice(0, 40);
       if (q.length) m.questions = q;
     }
   },
