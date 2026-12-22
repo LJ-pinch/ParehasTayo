@@ -13,6 +13,8 @@ const LEAD = 1500; // "Ready..." bago magsimula ang timer
 const GRACE = 700; // palugit para sa mabagal na signal
 const MAX_PLAYERS = 8;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ";
+// Practice mode: mga bot na kasali, para masubukan ng host ang laro nang mag-isa.
+const BOTS = ["Mama bot", "Ate bot", "Kuya bot"]; // ang una ang judge
 
 const QUESTIONS = [
   "Sino ang pinakakuripot?",
@@ -113,6 +115,7 @@ function view(room, who = {}) {
     scores: m.scores,
     locked: m.voters.filter((id) => votes[id]?.lock),
     isHost,
+    practice: !!m.practice,
     me: me ? { id: me.id, name: me.name, vote: votes[me.id] || null } : null,
   };
   // Hindi ipinapadala ang mga boto hangga't hindi pa tapos ang round.
@@ -164,6 +167,22 @@ function undoGains(m) {
   m.gains = {};
 }
 
+// Sumasagot agad ang mga bot (hindi naka-lock, kaya tatakbo pa rin ang buong timer).
+// Kalahati ng oras, gagayahin nila ang judge para may manalo.
+function botVotes(room) {
+  const m = room.meta;
+  const bots = room.players.filter((p) => p.bot && m.voters.includes(p.id));
+  if (!bots.length) return;
+  const any = () => m.options[randomInt(m.options.length)].id;
+  const judgeBot = bots.find((p) => p.id === m.judge);
+  const judgePick = judgeBot ? any() : null;
+  room.newVotes = {};
+  for (const p of bots) {
+    const pick = p === judgeBot ? judgePick : judgePick && randomInt(2) ? judgePick : any();
+    room.newVotes[p.id] = { pick, lock: false };
+  }
+}
+
 const hostActions = {
   config(room, b) {
     const m = room.meta;
@@ -193,6 +212,7 @@ const hostActions = {
     m.phase = "vote";
     m.startsAt = Date.now() + LEAD;
     m.endsAt = m.startsAt + m.seconds * 1000;
+    botVotes(room);
   },
   judge(room, b) {
     const m = room.meta;
@@ -225,14 +245,20 @@ const hostActions = {
 
 async function act(b) {
   if (b.action === "create") {
+    const practice = !!b.practice;
+    const bots = practice ? BOTS.map((name, i) => ({ id: randomBytes(4).toString("hex"), key: secret(), name, at: Date.now() + i, bot: true })) : [];
     const meta = {
-      host: secret(), phase: "lobby", round: 0, index: 0, seconds: 5, prize: 10, judge: null, answer: null,
+      practice, host: secret(), phase: "lobby", round: 0, index: 0, seconds: 5, prize: 10, judge: null, answer: null,
       extras: [], questions: QUESTIONS, options: [], voters: [], scores: {}, gains: {}, result: {}, startsAt: 0, endsAt: 0,
     };
+    if (practice) meta.judge = bots[0].id;
     for (let i = 0; i < 8; i++) {
       const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
       const [made] = await redis(["HSETNX", key(code), "meta", JSON.stringify(meta)], ["EXPIRE", key(code), TTL]);
-      if (made === 1) return { code, host: meta.host };
+      if (made === 1) {
+        if (bots.length) await redis(["HSET", key(code), ...bots.flatMap((p) => [`p:${p.id}`, JSON.stringify(p)])]);
+        return { code, host: meta.host };
+      }
     }
     throw new Oops("Subukan ulit.", 503);
   }
@@ -280,6 +306,7 @@ async function act(b) {
   if (!Object.hasOwn(hostActions, b.action)) throw new Oops("Hindi kilala ang action.");
   hostActions[b.action](room, b);
   await saveMeta(room);
+  if (room.newVotes) await redis(["HSET", key(room.code), ...Object.entries(room.newVotes).flatMap(([id, v]) => [`v:${m.round}:${id}`, JSON.stringify(v)])]);
   return view(room, b);
 }
 

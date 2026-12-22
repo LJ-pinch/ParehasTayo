@@ -95,19 +95,20 @@ async function loop(){
   }
   if(mine===who)poll=setTimeout(loop,S&&(S.phase==="vote"||S.phase==="read")?900:1500);
 }
-function enter(w){who=w;S=null;shown="";applied=seq;app.innerHTML='<div class="mid"><h1>Sandali lang…</h1></div>';loop()}
-function leave(msg){who=null;S=null;shown="";clearTimeout(poll);$("off").hidden=true;home(msg)}
+function enter(w){if(w.host)history.replaceState(null,"","/?h="+w.code);else if(location.search.includes("h="))history.replaceState(null,"","/");who=w;S=null;shown="";applied=seq;app.innerHTML='<div class="mid"><h1>Sandali lang…</h1></div>';loop()}
+function leave(msg){if(location.search.includes("h="))history.replaceState(null,"","/");who=null;S=null;shown="";clearTimeout(poll);$("off").hidden=true;home(msg)}
 
 function home(msg){
   const code=(new URLSearchParams(location.search).get("r")||"").replace(/[^a-z]/gi,"").slice(0,4).toUpperCase(),old=store.get("host");
   app.className="";
   app.innerHTML=`<div class="mid"><h1>Parehas Tayo</h1><p>Hulaan ang isasagot ng judge, gaya ni Mama. May pera pag pareho kayo ng sagot.</p>
   <form id="f"><label>Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" required value="${esc(code)}"></label><label>Pangalan mo<input id="name" maxlength="14" autocomplete="off" required></label><button class="go">Sumali</button></form><p class="err" id="err" role="alert">${esc(msg||"")}</p></div>
-  <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button></div></div>`;
+  <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button><button class="alt" id="pr">Subukan mag-isa (practice)</button></div></div>`;
   if(code)$("name").focus();
   $("f").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
     try{const p=await api({action:"join",code:$("code").value,name:$("name").value});store.set("player",p);enter(p)}catch(x){fail(x)}finally{busy=false}};
-  $("mk").onclick=async()=>{if(busy)return;busy=true;try{const h=await api({action:"create"});store.set("host",h);enter(h)}catch(x){fail(x)}finally{busy=false}};
+  const mk=practice=>async()=>{if(busy)return;busy=true;try{const h=await api({action:"create",practice});store.set("host",h);enter(h)}catch(x){fail(x)}finally{busy=false}};
+  $("mk").onclick=mk(false);$("pr").onclick=mk(true);
   if(old)$("back").onclick=()=>enter(old);
 }
 
@@ -131,7 +132,7 @@ function host(fresh){
     if(fresh){
       const link=location.origin+"/?r="+S.code,q=qrcode(0,"M");q.addData(link);q.make();
       app.innerHTML=`<h1>Parehas Tayo</h1><div class="lobby"><div><p style="font-size:22px">I-scan ang QR, o pumunta sa <b>${esc(location.host)}</b> at ilagay ang code:</p><p class="room">${S.code}</p><div id="qr">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div></div>
-      <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div><button class="go" id="st">Simulan</button><p class="err" id="err" role="alert"></p>
+      <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div>${S.practice?`<p style="background:var(--deep);border-radius:14px;padding:12px 16px"><b>Practice mode:</b> may 3 bot na, at si Mama bot ang judge. Pwede mo nang pindutin ang Simulan. Para makita rin ang phone screen, <a href="/?r=${S.code}" target="_blank" style="color:var(--gold)">sumali bilang player sa bagong tab</a>.</p>`:""}<button class="go" id="st">Simulan</button><p class="err" id="err" role="alert"></p>
       <div class="row"><label style="flex:1">Oras<select id="sec">${[5,10,15,20].map(x=>`<option value="${x}">${x} seconds</option>`).join("")}</select></label><label style="flex:1">Pera<select id="prz">${[5,10,20].map(x=>`<option value="${x}">₱${x}</option>`).join("")}</select></label></div>
       <label>Iba pang pwedeng iboto, kahit hindi naglalaro<input id="ext" maxlength="70" placeholder="Papa, Lola"></label>
       <details><summary>I-edit ang mga tanong</summary><label>Isang tanong bawat linya. Para sa "Ano" na tanong, ilagay ang choices pagkatapos ng |, hal. <i>Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan</i><textarea id="qs" rows="10"></textarea></label></details>
@@ -225,8 +226,8 @@ addEventListener("visibilitychange",()=>{if(!document.hidden&&who)loop()});
 
 /* ---------- simula ---------- */
 {
-  const p=store.get("player"),r=(new URLSearchParams(location.search).get("r")||"").toUpperCase();
-  if(p&&p.code&&(!r||r===p.code))enter(p);else home();
+  const q=new URLSearchParams(location.search),p=store.get("player"),h=store.get("host"),r=(q.get("r")||"").toUpperCase();
+  if(h&&q.get("h")===h.code)enter(h);else if(p&&p.code&&(!r||r===p.code))enter(p);else home();
 }
 }
 </script>

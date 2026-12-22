@@ -16,6 +16,10 @@ Party game: pipili ang bawat player ng pangalan sa sariling phone, at may pera a
 3. Sa laptop/TV: i-tap ang pangalan ng **judge** (hal. Mama), ayusin ang oras, pera, at tanong → **Simulan**.
 4. Sa bawat tanong: basahin nang malakas → **Simulan ang 5 seconds**. Panalo ang pareho ng sagot sa judge.
 
+## Practice
+
+Para masubukan nang mag-isa: **Subukan mag-isa (practice)**. May 3 bot na kasali (si Mama bot ang judge). Pwede ka ring sumali bilang player sa bagong tab.
+
 ## Mga file
 
 - `api/game.js`: server. Dito ang default na tanong (`QUESTIONS`) at ang scoring (`reveal`).
