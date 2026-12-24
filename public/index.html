@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Parehas Tayo</title>
-<meta name="theme-color" content="#a3122a">
+<meta name="theme-color" content="#0c4027">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 182'%3E%3Cpath fill='%23ffd23f' d='M100 0 123 66 194 67 138 110 158 178 100 138 42 178 62 110 6 67 77 66Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#a3122a;--deep:#7a0a1d;--gold:#ffd23f;--brown:#3f1d00;--aqua:#9af0e2}
+:root{color-scheme:dark;--bg:#0f5132;--deep:#0a3a24;--gold:#ffd23f;--brown:#3f1d00;--aqua:#9af0e2;--red:#e63946;--cream:#fff6e5}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1f8a54 0%,var(--bg) 45%,#082e1c 100%) fixed;color:#fff;font:17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
 h1,h2,p{margin:0}
 h1,h2{font-weight:800;line-height:1.08;overflow-wrap:anywhere}
 h1{font-size:clamp(34px,9vw,48px)}h2{font-size:22px}
@@ -52,17 +52,38 @@ input,textarea,select{width:100%;background:var(--deep);border:2px solid #ffffff
 .ans.win{background:#fff;color:var(--deep)}
 summary{font-weight:700;min-height:44px;cursor:pointer}
 .off{background:var(--gold);color:var(--brown);font-weight:700;text-align:center;padding:8px}
+/* ---------- Pasko ---------- */
+body::before{content:"";position:fixed;inset:-200px 0 0;pointer-events:none;z-index:0;opacity:.55;
+  background-image:radial-gradient(circle at 23% 31%,#fff 2px,transparent 2.6px),radial-gradient(circle at 71% 64%,#fff 1.5px,transparent 2.1px),radial-gradient(circle at 44% 82%,#ffffffc0 3px,transparent 3.6px),radial-gradient(circle at 87% 17%,#fff 2.2px,transparent 2.8px),radial-gradient(circle at 9% 76%,#ffffffa0 1.8px,transparent 2.4px);
+  background-size:173px 197px,131px 149px,251px 223px,311px 277px,97px 113px;animation:snow 18s linear infinite}
+@keyframes snow{to{background-position:40px 197px,-20px 149px,60px 223px,-30px 277px,15px 113px}}
+.lights{position:fixed;top:0;left:0;right:0;height:26px;z-index:2;pointer-events:none;
+  background:radial-gradient(circle at 12px 16px,#ff4d5e 6px,transparent 7px),radial-gradient(circle at 40px 16px,#ffd23f 6px,transparent 7px),radial-gradient(circle at 68px 16px,#4dc9ff 6px,transparent 7px),radial-gradient(circle at 96px 16px,#7dff8a 6px,transparent 7px),radial-gradient(circle at 124px 16px,#ff9ec1 6px,transparent 7px),
+  linear-gradient(#0000 7px,#06261688 7px,#06261688 9px,#0000 9px);background-size:140px 26px;animation:twinkle 1.6s steps(2) infinite}
+@keyframes twinkle{50%{filter:brightness(.6) saturate(.7)}}
+main{position:relative;z-index:1;padding-top:40px}
+main.tv{padding-top:44px}
+.go{background:var(--red);color:#fff;box-shadow:0 5px 0 #8d1420;text-shadow:0 1px 0 #0003}
+.bar{background:#ffffff26}.bar i{background:repeating-linear-gradient(-45deg,var(--red) 0 12px,#fff 12px 24px)}
+.chip,.ans,input,textarea,select{background:#0a3a24d9}
+.chip.on,.ans.win{background:var(--cream);color:#8d1420;box-shadow:0 0 0 3px var(--gold)}
+.room{text-shadow:0 4px 0 #8d1420}
+#qr{box-shadow:0 0 0 6px var(--red),0 0 0 12px #fff}
+.ans b{color:var(--gold)}.ans.win b{color:#0f5132}
+h1 .hat{display:inline-block;transform:rotate(-12deg)}
+.big{color:var(--gold);text-shadow:0 4px 0 #8d1420}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="lights" aria-hidden="true"></div>
 <p class="off" id="off" role="status" hidden>Nawala ang signal. Kumokonekta ulit…</p>
 <main id="app"></main>
 <script src="/qrcode.js"></script>
 <script>
 {
 const app=document.getElementById("app"),$=id=>document.getElementById(id);
-const COL=["#ffd23f","#9af0e2","#ff9ec1","#ffb066","#c9e26b","#c6b8ff","#ffffff","#8fd0ff"];
+const COL=["#ff6b6b","#7ee08a","#ffd23f","#8fd8ff","#ff9ec1","#fff6e5","#ffb066","#c6b8ff"];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const store={get(k){try{return JSON.parse(localStorage.getItem("parehas:"+k))}catch(e){return null}},set(k,v){try{v===null?localStorage.removeItem("parehas:"+k):localStorage.setItem("parehas:"+k,JSON.stringify(v))}catch(e){}}};
 let who=null,S=null,skew=0,shown="",busy=false,pick=null,poll=0,seq=0,applied=0;
@@ -101,7 +122,7 @@ function leave(msg){if(location.search.includes("h="))history.replaceState(null,
 function home(msg){
   const code=(new URLSearchParams(location.search).get("r")||"").replace(/[^a-z]/gi,"").slice(0,4).toUpperCase(),old=store.get("host");
   app.className="";
-  app.innerHTML=`<div class="mid"><h1>Parehas Tayo</h1><p>Hulaan ang isasagot ng judge, gaya ni Mama. May pera pag pareho kayo ng sagot.</p>
+  app.innerHTML=`<div class="mid"><h1>🎄 Parehas Tayo 🎁</h1><p>Hulaan ang isasagot ng judge, gaya ni Mama. May pera pag pareho kayo ng sagot.</p>
   <form id="f"><label>Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" required value="${esc(code)}"></label><label>Pangalan mo<input id="name" maxlength="14" autocomplete="off" required></label><button class="go">Sumali</button></form><p class="err" id="err" role="alert">${esc(msg||"")}</p></div>
   <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button><button class="alt" id="pr">Subukan mag-isa (practice)</button></div></div>`;
   if(code)$("name").focus();
@@ -117,7 +138,7 @@ const pn=id=>(S.players.find(p=>p.id===id)||S.scores[id]||{name:"?"}).name;
 const jn=()=>S.judge?pn(S.judge):"Judge";
 const ranks=()=>{const r=S.players.filter(p=>p.id!==S.judge).map(p=>({id:p.id,name:p.name,total:(S.scores[p.id]||{}).total||0}));for(const id in S.scores)if(!r.some(x=>x.id===id))r.push({id,...S.scores[id]});return r.sort((a,b)=>b.total-a.total)};
 const left=()=>S.endsAt-(Date.now()+skew),wait=()=>S.startsAt-(Date.now()+skew);
-const podium=()=>{const r=ranks(),t=r.length?r[0].total:0,w=r.filter(x=>x.total===t);return{r,t,title:!t?"Walang nanalo!":w.length>1?"Tabla: "+w.map(x=>x.name).join(" at "):"Panalo si "+w[0].name+"!"}};
+const podium=()=>{const r=ranks(),t=r.length?r[0].total:0,w=r.filter(x=>x.total===t);return{r,t,title:!t?"Walang nanalo!":w.length>1?"🏆 Tabla: "+w.map(x=>x.name).join(" at "):"🏆 Panalo si "+w[0].name+"!"}};
 const podiumList=x=>`<div class="list">${x.r.map(p=>`<div class="ans ${x.t&&p.total===x.t?"win":""}"><span>${esc(p.name)}</span><b>₱${p.total}</b></div>`).join("")}</div>`;
 
 function draw(){
@@ -131,7 +152,7 @@ function host(fresh){
   if(S.phase==="lobby"){
     if(fresh){
       const link=location.origin+"/?r="+S.code,q=qrcode(0,"M");q.addData(link);q.make();
-      app.innerHTML=`<h1>Parehas Tayo</h1><div class="lobby"><div><p style="font-size:22px">I-scan ang QR, o pumunta sa <b>${esc(location.host)}</b> at ilagay ang code:</p><p class="room">${S.code}</p><div id="qr">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div></div>
+      app.innerHTML=`<h1>🎄 Parehas Tayo 🎁</h1><div class="lobby"><div><p style="font-size:22px">I-scan ang QR, o pumunta sa <b>${esc(location.host)}</b> at ilagay ang code:</p><p class="room">${S.code}</p><div id="qr">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div></div>
       <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div>${S.practice?`<p style="background:var(--deep);border-radius:14px;padding:12px 16px"><b>Practice mode:</b> may 3 bot na, at si Mama bot ang judge. Pwede mo nang pindutin ang Simulan. Para makita rin ang phone screen, <a href="/?r=${S.code}" target="_blank" style="color:var(--gold)">sumali bilang player sa bagong tab</a>.</p>`:""}<button class="go" id="st">Simulan</button><p class="err" id="err" role="alert"></p>
       <div class="row"><label style="flex:1">Oras<select id="sec">${[5,10,15,20].map(x=>`<option value="${x}">${x} seconds</option>`).join("")}</select></label><label style="flex:1">Pera<select id="prz">${[5,10,20].map(x=>`<option value="${x}">₱${x}</option>`).join("")}</select></label></div>
       <label>Iba pang pwedeng iboto, kahit hindi naglalaro<input id="ext" maxlength="70" placeholder="Papa, Lola"></label>
@@ -159,7 +180,7 @@ function host(fresh){
   }else if(S.phase==="result"){
     if(!fresh)return;
     const w=Object.keys(S.gains).length,ps=S.voters.filter(id=>id!==S.judge);
-    app.innerHTML=`<p style="font-size:24px">${esc(S.question)}</p><h1 style="font-size:clamp(38px,5vw,68px)">${S.answer?"Sagot ni "+esc(jn())+": "+esc(nameOf(S.answer)):"Walang sagot si "+esc(jn())}</h1><p style="font-size:24px;font-weight:700">${!S.answer?"Walang may pera ngayon. Pwedeng ulitin.":w===ps.length?"Tama lahat!":w?w+" ang nakatama":"Walang nakatama!"}</p><div class="list">${ps.map(id=>`<div class="ans ${S.gains[id]?"win":""}"><span>${esc(pn(id))}${S.gains[id]?" +₱"+S.gains[id]:""}</span><b>${S.votes[id]?esc(nameOf(S.votes[id])):"Walang sagot"}</b></div>`).join("")}</div><div class="mid"><h2>Score</h2><div class="chips">${ranks().map(p=>`<span class="chip">${esc(p.name)} ₱${p.total}</span>`).join("")}</div></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="nx">${S.index+1<S.total?"Sunod na tanong":"Tingnan ang panalo"}</button><button class="alt" id="re">Ulitin ito</button><button class="alt" id="fin">Tapusin ang laro</button></div>`;
+    app.innerHTML=`<p style="font-size:24px">${esc(S.question)}</p><h1 style="font-size:clamp(38px,5vw,68px)">${S.answer?"Sagot ni "+esc(jn())+': <span class="big">'+esc(nameOf(S.answer))+"</span>":"Walang sagot si "+esc(jn())}</h1><p style="font-size:24px;font-weight:700">${!S.answer?"Walang may pera ngayon. Pwedeng ulitin.":w===ps.length?"Tama lahat!":w?w+" ang nakatama":"Walang nakatama!"}</p><div class="list">${ps.map(id=>`<div class="ans ${S.gains[id]?"win":""}"><span>${esc(pn(id))}${S.gains[id]?" +₱"+S.gains[id]:""}</span><b>${S.votes[id]?esc(nameOf(S.votes[id])):"Walang sagot"}</b></div>`).join("")}</div><div class="mid"><h2>Score</h2><div class="chips">${ranks().map(p=>`<span class="chip">${esc(p.name)} ₱${p.total}</span>`).join("")}</div></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="nx">${S.index+1<S.total?"Sunod na tanong":"Tingnan ang panalo"}</button><button class="alt" id="re">Ulitin ito</button><button class="alt" id="fin">Tapusin ang laro</button></div>`;
     const r=S.round;$("nx").onclick=()=>tap("next",{round:r});$("re").onclick=()=>tap("redo",{round:r});$("fin").onclick=()=>tap("end");
   }else if(fresh){
     const x=podium();
@@ -200,7 +221,7 @@ function player(fresh){
     if(!fresh)return;
     const g=S.gains[S.me.id],v=S.votes[S.me.id];
     const judge=S.me.id===S.judge,a=S.answer;
-    app.innerHTML=`<div class="mid"><h1 style="font-size:clamp(44px,14vw,72px)">${!playing?"Tingnan sa TV":judge?"Salamat, judge!":g?"+₱"+g:!a?"Walang sagot si "+esc(jn()):v?"Hindi pareho kay "+esc(jn()):"Naubusan ka ng oras"}</h1>${v?`<p style="font-size:21px">Sagot mo: <b>${esc(nameOf(v))}</b></p>`:""}${a&&!judge?`<p style="font-size:21px">Sagot ni ${esc(jn())}: <b>${esc(nameOf(a))}</b></p>`:""}${judge?"":`<p style="font-size:21px">Total mo: <b>₱${(S.scores[S.me.id]||{}).total||0}</b></p>`}</div>`;
+    app.innerHTML=`<div class="mid"><h1 class="${g?"big":""}" style="font-size:clamp(44px,14vw,72px)">${!playing?"Tingnan sa TV":judge?"Salamat, judge! 🎅":g?"🎉 +₱"+g:!a?"Walang sagot si "+esc(jn()):v?"Hindi pareho kay "+esc(jn()):"Naubusan ka ng oras"}</h1>${v?`<p style="font-size:21px">Sagot mo: <b>${esc(nameOf(v))}</b></p>`:""}${a&&!judge?`<p style="font-size:21px">Sagot ni ${esc(jn())}: <b>${esc(nameOf(a))}</b></p>`:""}${judge?"":`<p style="font-size:21px">Total mo: <b>₱${(S.scores[S.me.id]||{}).total||0}</b></p>`}</div>`;
   }else if(fresh){const x=podium();app.innerHTML=`<h1>${esc(x.title)}</h1>${podiumList(x)}`}
 }
 function paint(){
