@@ -57,10 +57,25 @@ const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 // Isang linya bawat tanong. Para sa "Ano" na tanong, ilagay ang choices pagkatapos ng "|":
 //   Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan
 // Kung walang "|", ang mga pangalan (players at extras) ang pagpipilian.
+// Hinahati sa comma, pero hindi ang comma na nasa loob ng "quotes" (hal. "Ano 'to, hotel?").
+function splitChoices(str) {
+  const out = [];
+  let cur = "", quoted = false;
+  for (const ch of str) {
+    if (ch === '"' || ch === "“" || ch === "”") quoted = ch === "“" ? true : ch === "”" ? false : !quoted;
+    if (ch === "," && !quoted) {
+      out.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
 function parseQuestion(line) {
   const [q, rest] = String(line).split("|", 2);
   const choices = [];
-  for (const x of (rest || "").split(",")) {
+  for (const x of splitChoices(rest || "")) {
     const c = text(x, 30);
     if (c && choices.length < 8 && !choices.some((y) => same(y, c))) choices.push(c);
   }
