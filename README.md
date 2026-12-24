@@ -16,9 +16,9 @@ Party game: pipili ang bawat player ng pangalan sa sariling phone, at may pera a
 3. Sa laptop/TV: i-tap ang pangalan ng **judge** (hal. Mama), ayusin ang oras, pera, at tanong → **Simulan**.
 4. Sa bawat tanong: basahin nang malakas → **Simulan ang 5 seconds**. Panalo ang pareho ng sagot sa judge.
 
-## Practice
+## Trial round
 
-Para masubukan nang mag-isa: **Subukan mag-isa (practice)**. May 3 bot na kasali (si Mama bot ang judge). Pwede ka ring sumali bilang player sa bagong tab.
+Sa lobby, i-tap ang **Trial round muna (walang pera)** para masubukan ng lahat ang isang tanong. Pagkatapos, **Simulan ang totoong laro**. Hindi na kailangang sumali ulit.
 
 ## Mga file
 

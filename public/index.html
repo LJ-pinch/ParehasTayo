@@ -124,15 +124,16 @@ function home(msg){
   app.className="";
   app.innerHTML=`<div class="mid"><h1>🎄 Parehas Tayo 🎁</h1><p>Hulaan ang isasagot ng judge, gaya ni Mama. May pera pag pareho kayo ng sagot.</p>
   <form id="f"><label>Room code<input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" required value="${esc(code)}"></label><label>Pangalan mo<input id="name" maxlength="14" autocomplete="off" required></label><button class="go">Sumali</button></form><p class="err" id="err" role="alert">${esc(msg||"")}</p></div>
-  <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button><button class="alt" id="pr">Subukan mag-isa (practice)</button></div></div>`;
+  <div ${code?"hidden":""}><p>Ikaw ang host? Buksan ito sa laptop o TV.</p><div class="row" style="margin-top:8px">${old?`<button class="alt" id="back">Bumalik sa room ${esc(old.code)}</button>`:""}<button class="alt" id="mk">Gumawa ng room</button></div></div>`;
   if(code)$("name").focus();
   $("f").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
     try{const p=await api({action:"join",code:$("code").value,name:$("name").value});store.set("player",p);enter(p)}catch(x){fail(x)}finally{busy=false}};
-  const mk=practice=>async()=>{if(busy)return;busy=true;try{const h=await api({action:"create",practice});store.set("host",h);enter(h)}catch(x){fail(x)}finally{busy=false}};
-  $("mk").onclick=mk(false);$("pr").onclick=mk(true);
+  $("mk").onclick=async()=>{if(busy)return;busy=true;try{const h=await api({action:"create"});store.set("host",h);enter(h)}catch(x){fail(x)}finally{busy=false}};
   if(old)$("back").onclick=()=>enter(old);
 }
 
+const choiceChips=()=>S.options.length&&S.options[0].id[0]==="c"?`<div class="chips">${S.options.map((o,i)=>`<span class="chip" style="background:${COL[i%8]};color:#2a0610;font-size:clamp(22px,2.6vw,34px)">${esc(o.name)}</span>`).join("")}</div>`:"";
+const qlabel=()=>S.trial?"🎄 Trial round, walang pera":"Tanong "+(S.index+1)+" sa "+S.total;
 const nameOf=id=>(S.options.find(o=>o.id===id)||{name:"?"}).name;
 const pn=id=>(S.players.find(p=>p.id===id)||S.scores[id]||{name:"?"}).name;
 const jn=()=>S.judge?pn(S.judge):"Judge";
@@ -153,7 +154,7 @@ function host(fresh){
     if(fresh){
       const link=location.origin+"/?r="+S.code,q=qrcode(0,"M");q.addData(link);q.make();
       app.innerHTML=`<h1>🎄 Parehas Tayo 🎁</h1><div class="lobby"><div><p style="font-size:22px">I-scan ang QR, o pumunta sa <b>${esc(location.host)}</b> at ilagay ang code:</p><p class="room">${S.code}</p><div id="qr">${q.createSvgTag({cellSize:6,margin:0,scalable:true})}</div></div>
-      <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div>${S.practice?`<p style="background:var(--deep);border-radius:14px;padding:12px 16px"><b>Practice mode:</b> may 3 bot na, at si Mama bot ang judge. Pwede mo nang pindutin ang Simulan. Para makita rin ang phone screen, <a href="/?r=${S.code}" target="_blank" style="color:var(--gold)">sumali bilang player sa bagong tab</a>.</p>`:""}<button class="go" id="st">Simulan</button><p class="err" id="err" role="alert"></p>
+      <div><h2 id="cnt"></h2><p>I-tap ang pangalan ng judge, gaya ni Mama. Hindi siya kasali sa pera; ang sagot niya ang tama.</p><div class="chips" id="pl"></div><div class="row"><button class="go" id="st">Simulan</button><button class="alt" id="tr">Trial round muna (walang pera)</button></div><p class="err" id="err" role="alert"></p>
       <div class="row"><label style="flex:1">Oras<select id="sec">${[5,10,15,20].map(x=>`<option value="${x}">${x} seconds</option>`).join("")}</select></label><label style="flex:1">Pera<select id="prz">${[5,10,20].map(x=>`<option value="${x}">₱${x}</option>`).join("")}</select></label></div>
       <label>Iba pang pwedeng iboto, kahit hindi naglalaro<input id="ext" maxlength="70" placeholder="Papa, Lola"></label>
       <details><summary>I-edit ang mga tanong</summary><label>Isang tanong bawat linya. Para sa "Ano" na tanong, ilagay ang choices pagkatapos ng |, hal. <i>Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan</i><textarea id="qs" rows="10"></textarea></label></details>
@@ -161,6 +162,7 @@ function host(fresh){
       $("sec").value=S.seconds;$("prz").value=S.prize;$("ext").value=S.extras.join(", ");$("qs").value=S.questions.join("\n");
       const cfg=()=>({seconds:+$("sec").value,prize:+$("prz").value,extras:$("ext").value.split(","),questions:$("qs").value.split("\n")});
       for(const id of["sec","prz","ext","qs"])$(id).onchange=()=>call("config",cfg()).catch(fail);
+      $("tr").onclick=async()=>{if(busy)return;busy=true;$("err").textContent="";try{await call("config",cfg());await call("trial")}catch(e){fail(e)}finally{busy=false}};
       $("st").onclick=async()=>{if(busy)return;busy=true;$("err").textContent="";try{await call("config",cfg());await call("start")}catch(e){fail(e)}finally{busy=false}};
       $("pl").onclick=e=>{const b=e.target.closest("[data-k],[data-j]");if(!b)return;b.dataset.k?tap("kick",{target:b.dataset.k}):tap("judge",{target:b.dataset.j})};
       $("bye").onclick=()=>leave();
@@ -168,20 +170,20 @@ function host(fresh){
     $("cnt").textContent=S.players.length?S.players.length+" ang sumali":"Naghihintay ng sasali…";
     const h=S.players.map(p=>`<span class="chip ${p.id===S.judge?"on":""}"><button class="nm" data-j="${p.id}" aria-pressed="${p.id===S.judge}">${esc(p.name)}${p.id===S.judge?", judge":""}</button><button data-k="${p.id}" aria-label="Alisin si ${esc(p.name)}">Alis</button></span>`).join("");
     if($("pl").dataset.h!==h){$("pl").innerHTML=h;$("pl").dataset.h=h}
-    $("st").disabled=S.players.length<2||!S.players.some(p=>p.id===S.judge);
+    $("st").disabled=$("tr").disabled=S.players.length<2||!S.players.some(p=>p.id===S.judge);
   }else if(S.phase==="read"){
     if(!fresh)return;
-    app.innerHTML=`<p>Tanong ${S.index+1} sa ${S.total}, room ${S.code}</p><div class="mid"><h1 class="q">${esc(S.question)}</h1><p style="font-size:24px">Basahin nang malakas, tapos simulan ang timer.</p></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="gt">Simulan ang ${S.seconds} seconds</button></div>`;
+    app.innerHTML=`<p>${qlabel()}, room ${S.code}</p><div class="mid"><h1 class="q">${esc(S.question)}</h1>${choiceChips()}<p style="font-size:24px">Basahin nang malakas, tapos simulan ang timer.</p></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="gt">Simulan ang ${S.seconds} seconds</button></div>`;
     const r=S.round;$("gt").onclick=()=>tap("go",{round:r});
   }else if(S.phase==="vote"){
-    if(fresh)app.innerHTML=`<p>Tanong ${S.index+1} sa ${S.total}, room ${S.code}</p><div class="bar"><i id="b"></i></div><div class="mid"><h1 class="q">${esc(S.question)}</h1><p class="num" id="n" aria-live="off"></p><div class="chips" id="lk"></div></div>`;
+    if(fresh)app.innerHTML=`<p>${qlabel()}, room ${S.code}</p><div class="bar"><i id="b"></i></div><div class="mid"><h1 class="q">${esc(S.question)}</h1>${choiceChips()}<p class="num" id="n" aria-live="off"></p><div class="chips" id="lk"></div></div>`;
     $("lk").innerHTML=S.voters.map(id=>`<span class="chip ${S.locked.includes(id)?"on":""}">${esc(pn(id))}${id===S.judge?" (judge)":""}${S.locked.includes(id)?", naka-lock na":""}</span>`).join("");
     if(S.locked.length===S.voters.length)shut();
   }else if(S.phase==="result"){
     if(!fresh)return;
     const w=Object.keys(S.gains).length,ps=S.voters.filter(id=>id!==S.judge);
-    app.innerHTML=`<p style="font-size:24px">${esc(S.question)}</p><h1 style="font-size:clamp(38px,5vw,68px)">${S.answer?"Sagot ni "+esc(jn())+': <span class="big">'+esc(nameOf(S.answer))+"</span>":"Walang sagot si "+esc(jn())}</h1><p style="font-size:24px;font-weight:700">${!S.answer?"Walang may pera ngayon. Pwedeng ulitin.":w===ps.length?"Tama lahat!":w?w+" ang nakatama":"Walang nakatama!"}</p><div class="list">${ps.map(id=>`<div class="ans ${S.gains[id]?"win":""}"><span>${esc(pn(id))}${S.gains[id]?" +₱"+S.gains[id]:""}</span><b>${S.votes[id]?esc(nameOf(S.votes[id])):"Walang sagot"}</b></div>`).join("")}</div><div class="mid"><h2>Score</h2><div class="chips">${ranks().map(p=>`<span class="chip">${esc(p.name)} ₱${p.total}</span>`).join("")}</div></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="nx">${S.index+1<S.total?"Sunod na tanong":"Tingnan ang panalo"}</button><button class="alt" id="re">Ulitin ito</button><button class="alt" id="fin">Tapusin ang laro</button></div>`;
-    const r=S.round;$("nx").onclick=()=>tap("next",{round:r});$("re").onclick=()=>tap("redo",{round:r});$("fin").onclick=()=>tap("end");
+    app.innerHTML=`<p style="font-size:24px">${esc(S.question)}</p><h1 style="font-size:clamp(38px,5vw,68px)">${S.answer?"Sagot ni "+esc(jn())+': <span class="big">'+esc(nameOf(S.answer))+"</span>":"Walang sagot si "+esc(jn())}</h1><p style="font-size:24px;font-weight:700">${!S.answer?"Walang may pera ngayon. Pwedeng ulitin.":w===ps.length?"Tama lahat!":w?w+" ang nakatama":"Walang nakatama!"}</p><div class="list">${ps.map(id=>`<div class="ans ${S.gains[id]?"win":""}"><span>${esc(pn(id))}${S.gains[id]?(S.trial?" ✓ tama":" +₱"+S.gains[id]):""}</span><b>${S.votes[id]?esc(nameOf(S.votes[id])):"Walang sagot"}</b></div>`).join("")}</div>${S.trial?`<div class="mid"><p style="font-size:24px">Trial lang 'to, kaya walang pera. Sa totoong laro, <b>+₱${S.prize}</b> ang bawat kapareho ng sagot ni ${esc(jn())}.</p></div>`:`<div class="mid"><h2>Score</h2><div class="chips">${ranks().map(p=>`<span class="chip">${esc(p.name)} ₱${p.total}</span>`).join("")}</div></div>`}<p class="err" id="err" role="alert"></p><div class="row">${S.trial?`<button class="go" id="st">Simulan ang totoong laro</button><button class="alt" id="re">Ulitin ang trial</button><button class="alt" id="fin">Bumalik sa lobby</button>`:`<button class="go" id="nx">${S.index+1<S.total?"Sunod na tanong":"Tingnan ang panalo"}</button><button class="alt" id="re">Ulitin ito</button><button class="alt" id="fin">Tapusin ang laro</button>`}</div>`;
+    const r=S.round;if(S.trial)$("st").onclick=()=>tap("start");else $("nx").onclick=()=>tap("next",{round:r});$("re").onclick=()=>tap("redo",{round:r});$("fin").onclick=()=>tap("end");
   }else if(fresh){
     const x=podium();
     app.innerHTML=`<h1 style="font-size:clamp(44px,7vw,96px)">${esc(x.title)}</h1>${podiumList(x)}<div class="mid"><p style="font-size:22px">₱${x.r.reduce((t,p)=>t+p.total,0)} ang kabuuang ibibigay ng host.</p></div><p class="err" id="err" role="alert"></p><div class="row"><button class="go" id="ag">Bagong laro</button></div>`;
@@ -206,7 +208,7 @@ function player(fresh){
     $("cnt").textContent=S.players.length+" ang nasa room "+S.code;
     $("pl").innerHTML=S.players.map(p=>`<span class="chip">${esc(p.name)}</span>`).join("");
   }else if(S.phase==="read"){
-    if(fresh)app.innerHTML=`<div class="mid"><p style="font-size:20px">${S.me.id===S.judge?"Ikaw ang judge. Pakinggan ang tanong.":"Pakinggan ang tanong."}</p><h1 style="font-size:clamp(28px,8vw,40px)">${esc(S.question)}</h1><p style="font-size:20px">Magsisimula ang ${S.seconds} seconds pag handa na ang host.</p></div>`;
+    if(fresh)app.innerHTML=`<div class="mid"><p style="font-size:20px">${S.me.id===S.judge?"Ikaw ang judge. Pakinggan ang tanong.":"Pakinggan ang tanong."}${S.trial?" Trial round lang 'to, walang pera.":""}</p><h1 style="font-size:clamp(28px,8vw,40px)">${esc(S.question)}</h1><p style="font-size:20px">Magsisimula ang ${S.seconds} seconds pag handa na ang host.</p></div>`;
   }else if(S.phase==="vote"&&!playing){
     if(fresh)app.innerHTML=`<div class="mid"><h1>Sa susunod na tanong ka na kasali.</h1></div>`;
   }else if(S.phase==="vote"){
@@ -221,7 +223,7 @@ function player(fresh){
     if(!fresh)return;
     const g=S.gains[S.me.id],v=S.votes[S.me.id];
     const judge=S.me.id===S.judge,a=S.answer;
-    app.innerHTML=`<div class="mid"><h1 class="${g?"big":""}" style="font-size:clamp(44px,14vw,72px)">${!playing?"Tingnan sa TV":judge?"Salamat, judge! 🎅":g?"🎉 +₱"+g:!a?"Walang sagot si "+esc(jn()):v?"Hindi pareho kay "+esc(jn()):"Naubusan ka ng oras"}</h1>${v?`<p style="font-size:21px">Sagot mo: <b>${esc(nameOf(v))}</b></p>`:""}${a&&!judge?`<p style="font-size:21px">Sagot ni ${esc(jn())}: <b>${esc(nameOf(a))}</b></p>`:""}${judge?"":`<p style="font-size:21px">Total mo: <b>₱${(S.scores[S.me.id]||{}).total||0}</b></p>`}</div>`;
+    app.innerHTML=`<div class="mid"><h1 class="${g?"big":""}" style="font-size:clamp(44px,14vw,72px)">${!playing?"Tingnan sa TV":judge?"Salamat, judge! 🎅":g?(S.trial?"🎉 Tama ka!":"🎉 +₱"+g):!a?"Walang sagot si "+esc(jn()):v?"Hindi pareho kay "+esc(jn()):"Naubusan ka ng oras"}</h1>${v?`<p style="font-size:21px">Sagot mo: <b>${esc(nameOf(v))}</b></p>`:""}${a&&!judge?`<p style="font-size:21px">Sagot ni ${esc(jn())}: <b>${esc(nameOf(a))}</b></p>`:""}${judge?"":S.trial?`<p style="font-size:21px">Trial lang 'to. Sa totoong laro, <b>+₱${S.prize}</b> pag pareho kayo ni ${esc(jn())}.</p>`:`<p style="font-size:21px">Total mo: <b>₱${(S.scores[S.me.id]||{}).total||0}</b></p>`}</div>`;
   }else if(fresh){const x=podium();app.innerHTML=`<h1>${esc(x.title)}</h1>${podiumList(x)}`}
 }
 function paint(){

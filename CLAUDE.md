@@ -10,7 +10,8 @@ Mag-reply sa Taglish. Si Lara ang may-ari: host siya ng Christmas game ng pamily
 - Pag na-lock o naubos ang oras, wala nang palitan. Pag walang sagot ang judge, walang may pera, at pwedeng "Ulitin ito".
 - Laptop ang host screen, naka-AirPlay sa TV. Hindi lumalabas sa TV ang mga boto hangga't hindi tapos ang round.
 - Pwede ring "Ano" na tanong: sa question editor, ilagay ang choices pagkatapos ng `|` (hal. `Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan`). Kung walang `|`, mga pangalan ang choices.
-- May practice mode ("Subukan mag-isa"): room na may 3 bot (Mama bot ang judge) na random na sumasagot.
+- May "Trial round muna" sa lobby: isang pang-practice na tanong ("Sino ang pinakamatagal maligo?") para sa totoong players, walang pera. Pagkatapos, "Simulan ang totoong laro" sa parehong room. (Pinalitan nito ang lumang bot practice mode.)
+- Default questions: ang final 10 ni Lara (nasa `QUESTIONS` sa api/game.js).
 - Pinipili ang judge sa lobby: i-tap ang pangalan niya. Pwede ring dagdagan ng "extras", mga pangalang pwedeng iboto kahit hindi naglalaro.
 
 ## Paano ginawa

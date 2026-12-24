@@ -13,20 +13,20 @@ const LEAD = 1500; // "Ready..." bago magsimula ang timer
 const GRACE = 700; // palugit para sa mabagal na signal
 const MAX_PLAYERS = 8;
 const LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ";
-// Practice mode: mga bot na kasali, para masubukan ng host ang laro nang mag-isa.
-const BOTS = ["Mama bot", "Ate bot", "Kuya bot"]; // ang una ang judge
+// Trial round: isang pang-practice na tanong bago ang totoong laro. Walang pera.
+const TRIAL_QUESTION = "Sino ang pinakamatagal maligo?";
 
 const QUESTIONS = [
-  "Sino ang pinakakuripot?",
-  "Sino ang laging “on the way” pero nasa bahay pa?",
-  "Sino ang pinakamahirap gisingin?",
-  "Sino ang hindi marunong magbalik ng hiniram?",
-  "Sino ang pinakamatagal sa banyo?",
-  "Sino ang pinakamabilis maubos ang 13th month?",
-  "Sino ang may tinatagong pagkain sa kwarto?",
-  "Sino ang laging naka-seen lang sa family GC?",
-  "Sino ang paborito ni Mama?",
-  "Sino ang pinaka-KJ ngayong gabi?",
+  "Sino ang laging \"on the way na\" pero naliligo pa lang?",
+  "Sino ang pinakamagaling mawala kapag oras na ng hugasan?",
+  "Sino ang laging may hinahanap na hawak lang pala niya?",
+  "Sino ang pinakamadalas mapagalitan noong bata pa?",
+  "Sino ang unang nakakatulog sa biyahe?",
+  "Sino ang pinakamagaling magpalusot noong bata pa?",
+  "Ano ang pinaka-classic na linya ni Mama? | \"Pagod na ako\", \"Andiyan lang 'yan\", \"Pag ako ang nakahanap niyan!\", \"Isa... dalawa...\"",
+  "Ano ang laging pinag-aagawan sa bahay noon? | Remote, Banyo, Huling piraso ng ulam, Electric fan",
+  "Kailan talaga nagigising ang lahat kapag may lakad? | Maaga, Pag sumigaw na si Mama, Pag paalis na, Hindi na natuloy",
+  "Ano ang pinaka-classic na linya ni Papa? | \"Ayy inda\", \"Tanong mo sa Mama mo\", \"Nanonood ako niyan!\" (tulog naman), \"Noong panahon namin...\"",
 ];
 
 class Oops extends Error {
@@ -53,6 +53,7 @@ const key = (code) => `parehas:${code}`;
 const secret = () => randomBytes(12).toString("hex");
 const text = (v, max) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
 const same = (a, b) => a.toLowerCase() === b.toLowerCase();
+const currentQuestion = (m) => (m.trial ? TRIAL_QUESTION : m.questions[m.index]);
 
 // Isang linya bawat tanong. Para sa "Ano" na tanong, ilagay ang choices pagkatapos ng "|":
 //   Ano ang pinakamasarap na handa? | Lechon, Spaghetti, Leche flan
@@ -121,7 +122,7 @@ function view(room, who = {}) {
     prize: m.prize,
     index: m.index,
     total: m.questions.length,
-    question: m.phase === "lobby" ? null : parseQuestion(m.questions[m.index]).text,
+    question: m.phase === "lobby" ? null : parseQuestion(currentQuestion(m)).text,
     options: m.options,
     voters: m.voters,
     judge: m.judge,
@@ -130,7 +131,7 @@ function view(room, who = {}) {
     scores: m.scores,
     locked: m.voters.filter((id) => votes[id]?.lock),
     isHost,
-    practice: !!m.practice,
+    trial: !!m.trial,
     me: me ? { id: me.id, name: me.name, vote: votes[me.id] || null } : null,
   };
   // Hindi ipinapadala ang mga boto hangga't hindi pa tapos ang round.
@@ -147,7 +148,7 @@ function startRound(room) {
   m.phase = "read";
   m.round += 1;
   m.voters = room.players.map((p) => p.id);
-  const { choices } = parseQuestion(m.questions[m.index]);
+  const { choices } = parseQuestion(currentQuestion(m));
   m.options = choices
     ? choices.map((name, i) => ({ id: `c${i}`, name }))
     : [
@@ -172,31 +173,17 @@ function reveal(room) {
   for (const id of m.voters) {
     if (id === m.judge || !m.answer || m.result[id] !== m.answer) continue;
     m.gains[id] = m.prize;
+    if (m.trial) continue; // sa trial, ipinapakita lang kung sino ang tama
     m.scores[id] = { name: room.players.find((p) => p.id === id)?.name || "?", total: (m.scores[id]?.total || 0) + m.gains[id] };
   }
   m.phase = "result";
 }
 
 function undoGains(m) {
-  for (const id in m.gains) m.scores[id].total -= m.gains[id];
+  if (!m.trial) for (const id in m.gains) m.scores[id].total -= m.gains[id];
   m.gains = {};
 }
 
-// Sumasagot agad ang mga bot (hindi naka-lock, kaya tatakbo pa rin ang buong timer).
-// Kalahati ng oras, gagayahin nila ang judge para may manalo.
-function botVotes(room) {
-  const m = room.meta;
-  const bots = room.players.filter((p) => p.bot && m.voters.includes(p.id));
-  if (!bots.length) return;
-  const any = () => m.options[randomInt(m.options.length)].id;
-  const judgeBot = bots.find((p) => p.id === m.judge);
-  const judgePick = judgeBot ? any() : null;
-  room.newVotes = {};
-  for (const p of bots) {
-    const pick = p === judgeBot ? judgePick : judgePick && randomInt(2) ? judgePick : any();
-    room.newVotes[p.id] = { pick, lock: false };
-  }
-}
 
 const hostActions = {
   config(room, b) {
@@ -216,9 +203,14 @@ const hostActions = {
       if (q.length) m.questions = q;
     }
   },
-  start(room) {
+  trial(room) {
     if (room.meta.phase !== "lobby") return;
-    Object.assign(room.meta, { index: 0, scores: {}, gains: {} });
+    Object.assign(room.meta, { trial: true, index: 0, scores: {}, gains: {} });
+    startRound(room);
+  },
+  start(room) {
+    if (room.meta.phase !== "lobby" && !room.meta.trial) return;
+    Object.assign(room.meta, { trial: false, index: 0, scores: {}, gains: {} });
     startRound(room);
   },
   go(room, b) {
@@ -227,7 +219,6 @@ const hostActions = {
     m.phase = "vote";
     m.startsAt = Date.now() + LEAD;
     m.endsAt = m.startsAt + m.seconds * 1000;
-    botVotes(room);
   },
   judge(room, b) {
     const m = room.meta;
@@ -238,7 +229,7 @@ const hostActions = {
   reveal,
   next(room, b) {
     const m = room.meta;
-    if (m.phase !== "result" || b.round !== m.round) return;
+    if (m.phase !== "result" || b.round !== m.round || m.trial) return;
     if (m.index + 1 >= m.questions.length) m.phase = "end";
     else {
       m.index += 1;
@@ -251,29 +242,24 @@ const hostActions = {
     startRound(room);
   },
   end(room) {
-    if (room.meta.phase !== "lobby") room.meta.phase = "end";
+    if (room.meta.trial) hostActions.lobby(room);
+    else if (room.meta.phase !== "lobby") room.meta.phase = "end";
   },
   lobby(room) {
-    Object.assign(room.meta, { phase: "lobby", index: 0, scores: {}, gains: {}, voters: [], options: [] });
+    Object.assign(room.meta, { phase: "lobby", trial: false, index: 0, scores: {}, gains: {}, voters: [], options: [] });
   },
 };
 
 async function act(b) {
   if (b.action === "create") {
-    const practice = !!b.practice;
-    const bots = practice ? BOTS.map((name, i) => ({ id: randomBytes(4).toString("hex"), key: secret(), name, at: Date.now() + i, bot: true })) : [];
     const meta = {
-      practice, host: secret(), phase: "lobby", round: 0, index: 0, seconds: 5, prize: 10, judge: null, answer: null,
+      trial: false, host: secret(), phase: "lobby", round: 0, index: 0, seconds: 5, prize: 10, judge: null, answer: null,
       extras: [], questions: QUESTIONS, options: [], voters: [], scores: {}, gains: {}, result: {}, startsAt: 0, endsAt: 0,
     };
-    if (practice) meta.judge = bots[0].id;
     for (let i = 0; i < 8; i++) {
       const code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join("");
       const [made] = await redis(["HSETNX", key(code), "meta", JSON.stringify(meta)], ["EXPIRE", key(code), TTL]);
-      if (made === 1) {
-        if (bots.length) await redis(["HSET", key(code), ...bots.flatMap((p) => [`p:${p.id}`, JSON.stringify(p)])]);
-        return { code, host: meta.host };
-      }
+      if (made === 1) return { code, host: meta.host };
     }
     throw new Oops("Subukan ulit.", 503);
   }
@@ -321,7 +307,6 @@ async function act(b) {
   if (!Object.hasOwn(hostActions, b.action)) throw new Oops("Hindi kilala ang action.");
   hostActions[b.action](room, b);
   await saveMeta(room);
-  if (room.newVotes) await redis(["HSET", key(room.code), ...Object.entries(room.newVotes).flatMap(([id, v]) => [`v:${m.round}:${id}`, JSON.stringify(v)])]);
   return view(room, b);
 }
 
